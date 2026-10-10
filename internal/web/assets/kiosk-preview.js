@@ -15,6 +15,12 @@
     return d + "d " + p(h) + "u " + p(m) + "m " + p(sec) + "s";
   }
   function tickCountdowns() {
+    stage.querySelectorAll(".bulk-countdown").forEach(function (grid) {
+      grid.querySelectorAll("[data-expires]").forEach(function (el) {
+        if (Number(el.dataset.expires) <= Date.now() / 1000) el.remove();
+      });
+      grid.querySelector(".bulk-countdown-empty").hidden = !!grid.querySelector("[data-expires]");
+    });
     stage.querySelectorAll(".countdown-live[data-target]").forEach(function (el) {
       var t = parseInt(el.dataset.target, 10);
       if (!isNaN(t)) el.textContent = fmtCountdown(t);

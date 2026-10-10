@@ -61,6 +61,28 @@ templ widgetCell(c CellVM) {
 			if c.Title != "" {
 				<div class={ "w-title", "tsize-" + c.TitleSize, "talign-" + c.TitleAlign }>{ c.Title }</div>
 			}
+			if c.BulkCountdown != nil {
+				<div class="bulk-countdown cell-scroll" style={ templ.SafeCSS(fmt.Sprintf("--bulk-columns:%d;--bulk-rows:%d", c.BulkCountdown.Columns, c.BulkCountdown.Rows)) }>
+					for _, event := range c.BulkCountdown.Events {
+						<div class="bulk-countdown-event" data-expires={ fmt.Sprint(event.ExpiresUnix) }>
+							<div class="bulk-countdown-title">{ event.Title }</div>
+							if c.BulkCountdown.Precision == "dhms" {
+								<div class="bulk-countdown-days countdown-live" data-target={ fmt.Sprint(event.TargetUnix) }>{ fmt.Sprint(event.DaysLeft) }</div>
+							} else {
+							<div class="bulk-countdown-days">
+								if event.DaysLeft == 0 {
+									{ i18n.T(ctx, "countdown.today") }
+								} else {
+									{ i18n.T(ctx, "countdown.days", map[string]any{"Count": event.DaysLeft}) }
+								}
+							</div>
+							}
+							<time>{ event.Date }</time>
+						</div>
+					}
+					<p class="bulk-countdown-empty" hidden?={ len(c.BulkCountdown.Events) > 0 }>{ i18n.T(ctx, "widget.bulk_countdown.empty") }</p>
+				</div>
+			}
 			if c.CountdownTo > 0 {
 				<div class="w-big countdown-live" data-target={ fmt.Sprint(c.CountdownTo) }>{ c.Big }</div>
 			} else if c.Big != "" {

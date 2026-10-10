@@ -50,6 +50,12 @@
 
   // Live "days, hours, minutes, seconds" countdown widgets (Precision=dhms).
   function tickCountdowns() {
+    document.querySelectorAll(".bulk-countdown").forEach(function (grid) {
+      grid.querySelectorAll("[data-expires]").forEach(function (el) {
+        if (Number(el.dataset.expires) <= Date.now() / 1000) el.remove();
+      });
+      grid.querySelector(".bulk-countdown-empty").hidden = !!grid.querySelector("[data-expires]");
+    });
     document.querySelectorAll(".countdown-live[data-target]").forEach(function (el) {
       const t = parseInt(el.dataset.target, 10);
       if (!isNaN(t)) el.textContent = fmtCountdown(t);

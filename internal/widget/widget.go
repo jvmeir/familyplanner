@@ -126,6 +126,25 @@ func (r *Registry) Types() []Type {
 // RegisterDefaults registers the built-in widget types and their config schemas.
 func RegisterDefaults(r *Registry) {
 	r.Register(Type{
+		ID: "bulk_countdown", NameKey: "widget.bulk_countdown.name",
+		NewProvider: newBulkCountdown, Decode: decodeBulkCountdown,
+		AcceptsSources: []string{"ical"},
+		Schema: Schema{Fields: []Field{
+			{Name: "source", LabelKey: "widget.bulk_countdown.field.source", Type: FieldSelect, Options: []Option{
+				{Value: "static", LabelKey: "widget.bulk_countdown.source.static"},
+				{Value: "ical", LabelKey: "widget.bulk_countdown.source.ical"},
+			}},
+			{Name: "events", LabelKey: "widget.bulk_countdown.field.events", Type: FieldTextarea},
+			{Name: "url", LabelKey: "widget.bulk_countdown.field.url", Type: FieldText},
+			{Name: "columns", LabelKey: "widget.bulk_countdown.field.columns", Type: FieldNumber},
+			{Name: "rows", LabelKey: "widget.bulk_countdown.field.rows", Type: FieldNumber},
+			{Name: "precision", LabelKey: "widget.countdown.field.precision", Type: FieldSelect, Options: []Option{
+				{Value: "days", LabelKey: "widget.countdown.precision.days"},
+				{Value: "dhms", LabelKey: "widget.countdown.precision.dhms"},
+			}},
+		}},
+	})
+	r.Register(Type{
 		ID:          "countdown",
 		NameKey:     "widget.countdown.name",
 		NewProvider: newCountdown,

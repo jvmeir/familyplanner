@@ -434,6 +434,16 @@ func fetchICS(ctx context.Context, rawURL, filterStr string, expandFrom, expandT
 		// All-day events use a date-only DTSTART (no time component).
 		allDay := !strings.Contains(propVal(e, ics.ComponentPropertyDtStart), "T")
 		endAt, eerr := e.GetEndAt()
+		// DATE values are calendar dates, not instants in the host timezone.
+		// Preserve them in the widget timezone before converting/expanding.
+		if allDay {
+			if date, err := time.ParseInLocation("20060102", propVal(e, ics.ComponentPropertyDtStart), loc); err == nil {
+				start = date
+			}
+			if date, err := time.ParseInLocation("20060102", propVal(e, ics.ComponentPropertyDtEnd), loc); err == nil {
+				endAt, eerr = date, nil
+			}
+		}
 		var dur time.Duration
 		if eerr == nil && endAt.After(start) {
 			dur = endAt.Sub(start)

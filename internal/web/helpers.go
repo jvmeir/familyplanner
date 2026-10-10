@@ -109,6 +109,7 @@ type CellVM struct {
 	PdfInterval   int             // >0 = slideshow (seconds/page); 0 = scroll document
 	ClockJSON     string          // clockface: JSON blob (sun/moon/facts) for the SVG clock
 	CountdownTo   int64           // >0: render a live dhms countdown to this Unix time
+	BulkCountdown *widget.BulkCountdownData
 	Stale         bool
 	Style         templ.SafeCSS
 }
@@ -431,6 +432,10 @@ func CellStyle(p dbgen.Placement) templ.SafeCSS {
 }
 
 func init() {
+	RegisterFormatter("bulk_countdown", func(ctx context.Context, data any) CellVM {
+		d, _ := data.(widget.BulkCountdownData)
+		return CellVM{BulkCountdown: &d}
+	})
 	RegisterFormatter("countdown", func(ctx context.Context, data any) CellVM {
 		d, _ := data.(widget.CountdownData)
 		vm := CellVM{Title: d.Title}
