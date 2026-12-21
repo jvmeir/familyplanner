@@ -18,12 +18,15 @@ var todoistEndpoint = "https://api.todoist.com/api/v1/tasks"
 
 type todoistPage struct {
 	Results []struct {
+		ID      string `json:"id"`
 		Project string `json:"project_id"`
 		Content string `json:"content"`
 		Checked bool   `json:"checked"`
 		Deleted bool   `json:"is_deleted"`
 		Due     *struct {
-			Date string `json:"date"`
+			Date      string `json:"date"`
+			Recurring bool   `json:"is_recurring"`
+			Rule      string `json:"string"`
 		} `json:"due"`
 	} `json:"results"`
 	Next string `json:"next_cursor"`
@@ -77,12 +80,13 @@ func todoistItems(ctx context.Context, s SourceInput, now time.Time, days int) (
 	start := dateOf(now)
 	end := start.AddDate(0, 0, days)
 	type entry struct {
-		due   time.Time
-		title string
+		due  time.Time
+		line string
 	}
 	var tasks []entry
 	q := url.Values{"project_id": {project}, "limit": {"100"}}
 	seen := map[string]bool{}
+	seenTasks := map[string]bool{}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	for {
@@ -98,9 +102,23 @@ func todoistItems(ctx context.Context, s SourceInput, now time.Time, days int) (
 			if err != nil {
 				return nil, err
 			}
-			if !due.Before(start) && due.Before(end) {
-				tasks = append(tasks, entry{due, t.Content})
+			// Todoist owns the next occurrence. Never expand a rule into extra dates.
+			overdue := due.Before(start)
+			if !due.Before(end) || (overdue && !t.Due.Recurring) || seenTasks[t.ID] {
+				continue
 			}
+			if t.ID != "" {
+				seenTasks[t.ID] = true
+			}
+			line := t.Content + " · " + todoDueLabel(due, now)
+			if overdue {
+				rule := strings.Join(strings.Fields(t.Due.Rule), " ")
+				if rule == "" {
+					rule = "terugkerend"
+				}
+				line += " · " + rule
+			}
+			tasks = append(tasks, entry{due, line})
 		}
 		if page.Next == "" {
 			break
@@ -114,7 +132,7 @@ func todoistItems(ctx context.Context, s SourceInput, now time.Time, days int) (
 	sort.SliceStable(tasks, func(i, j int) bool { return tasks[i].due.Before(tasks[j].due) })
 	var items []string
 	for _, task := range tasks {
-		items = append(items, task.title+" · "+todoDueLabel(task.due, now))
+		items = append(items, task.line)
 	}
 	return items, nil
 }
