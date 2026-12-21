@@ -253,8 +253,9 @@ func RegisterDefaults(r *Registry) {
 		NameKey:        "widget.todolist.name",
 		NewProvider:    newTodo,
 		Decode:         decodeTodo,
-		AcceptsSources: []string{"ms_todo"},
+		AcceptsSources: []string{"ms_todo", "todoist"},
 		Schema: Schema{Fields: []Field{
+			{Name: "todoist_days", LabelKey: "widget.todolist.field.todoist_days", Type: FieldNumber},
 			{Name: "scope", LabelKey: "widget.todolist.field.scope", Type: FieldSelect, Options: []Option{
 				{Value: "all", LabelKey: "widget.todolist.scope.all"},
 				{Value: "today_overdue", LabelKey: "widget.todolist.scope.today_overdue"},

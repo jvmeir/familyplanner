@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 )
 
@@ -13,26 +14,38 @@ type TodoData struct {
 }
 
 type todoProvider struct {
-	sources   []SourceInput
-	scope     string // "" / "all" = all open tasks; "today_overdue" = due today or earlier
-	hideNoDue bool   // drop tasks that have no due date
-	allLists  bool   // query every To Do list instead of the one linked/selected
-	now       NowFunc
+	todoistDays int
+	sources     []SourceInput
+	scope       string // "" / "all" = all open tasks; "today_overdue" = due today or earlier
+	hideNoDue   bool   // drop tasks that have no due date
+	allLists    bool   // query every To Do list instead of the one linked/selected
+	now         NowFunc
 }
 
 func newTodo(raw json.RawMessage, sources []SourceInput, now NowFunc) (Provider, error) {
 	var cfg struct {
+		Days      string `json:"todoist_days"`
 		Scope     string `json:"scope"`
 		HideNoDue string `json:"hide_no_due"`
 		AllLists  string `json:"all_lists"`
 	}
 	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &cfg)
+		if err := json.Unmarshal(raw, &cfg); err != nil {
+			return nil, err
+		}
 	}
 	if now == nil {
 		now = time.Now
 	}
-	return todoProvider{sources: sources, scope: cfg.Scope, hideNoDue: cfg.HideNoDue == "yes", allLists: cfg.AllLists == "yes", now: now}, nil
+	days := 1
+	if cfg.Days != "" {
+		n, err := strconv.Atoi(cfg.Days)
+		if err != nil || n < 1 || n > 31 {
+			return nil, fmt.Errorf("todoist: expected 1–31 days")
+		}
+		days = n
+	}
+	return todoProvider{todoistDays: days, sources: sources, scope: cfg.Scope, hideNoDue: cfg.HideNoDue == "yes", allLists: cfg.AllLists == "yes", now: now}, nil
 }
 
 // todoDueLabel renders a task's due date as a short Dutch status: "te laat"
@@ -67,6 +80,15 @@ func (p todoProvider) Fetch(ctx context.Context) (Data, time.Duration, error) {
 	var firstErr error
 	ok := 0
 	for _, s := range p.sources {
+		if s.Type == "todoist" {
+			titles, err := todoistItems(ctx, s, now, p.todoistDays)
+			if err != nil {
+				return nil, 0, err
+			}
+			items = append(items, titles...)
+			ok++
+			continue
+		}
 		if s.Type != "ms_todo" {
 			continue
 		}

@@ -63,6 +63,14 @@ func (r *Registry) Types() []Type {
 // RegisterDefaults registers the built-in data-source types.
 func RegisterDefaults(r *Registry) {
 	r.Register(Type{
+		ID:       "todoist",
+		NameKey:  "datasource.type.todoist",
+		CredKind: CredBasic,
+		Credential: widget.Schema{Fields: []widget.Field{
+			{Name: "token", LabelKey: "datasource.field.todoist_token", Type: widget.FieldPassword, Required: true},
+		}},
+	})
+	r.Register(Type{
 		ID:       "ical",
 		NameKey:  "datasource.type.ical",
 		CredKind: CredNone,
